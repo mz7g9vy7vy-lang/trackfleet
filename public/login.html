@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrackFleet - Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b14;--surface:#0d1424;--card:#111b2e;--border:#1a2744;--ink:#e2e8f4;--muted:#7889a6;--dim:#4a5b78;--blue:#338ced;--green:#22c55e;--red:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.5 Inter,system-ui,sans-serif;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+.wrap{width:100%;max-width:400px}
+.logo{text-align:center;margin-bottom:32px}
+.logo svg{width:40px;height:40px;color:var(--blue);margin-bottom:8px}
+.logo h1{font-size:28px;font-weight:800}.logo b{color:var(--blue)}
+.logo p{color:var(--muted);font-size:13px;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg);border-radius:10px;padding:4px}
+.tab{flex:1;padding:8px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;color:var(--muted)}
+.tab.on{background:var(--blue);color:#fff}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.field input{width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--ink);font:400 14px Inter;transition:.15s}
+.field input:focus{outline:none;border-color:var(--blue)}
+.btn{width:100%;padding:12px;background:var(--blue);color:#fff;border:none;border-radius:10px;font:600 14px Inter;cursor:pointer;transition:.15s;margin-top:6px}
+.btn:hover{filter:brightness(1.1)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--red);margin-bottom:12px;display:none}
+.plans{margin-top:24px;text-align:center}
+.plans p{font-size:11px;color:var(--dim)}
+.plans a{color:var(--blue);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <h1>Track<b>Fleet</b></h1>
+    <p>Rastreamento veicular em tempo real</p>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab on" data-t="login">Entrar</div>
+      <div class="tab" data-t="register">Criar Conta</div>
+    </div>
+    <div class="err" id="err"></div>
+    <form id="form">
+      <div class="field" id="nameField" style="display:none">
+        <label>Nome</label>
+        <input type="text" id="name" placeholder="Seu nome completo">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="seu@email.com" required>
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="password" placeholder="Minimo 6 caracteres" required>
+      </div>
+      <button type="submit" class="btn" id="btn">Entrar</button>
+    </form>
+  </div>
+  <div class="plans">
+    <p>A partir de <strong>R$29,90/veiculo/mes</strong></p>
+  </div>
+</div>
+<script>
+{
+  if (localStorage.getItem('trackfleet_token')) {
+    window.location.href = '/';
+  }
+  let mode = 'login';
+  const $ = s => document.querySelector(s);
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+      mode = t.dataset.t;
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+      $('#nameField').style.display = mode === 'register' ? 'block' : 'none';
+      $('#btn').textContent = mode === 'login' ? 'Entrar' : 'Criar Conta';
+      $('#err').style.display = 'none';
+    };
+  });
+  $('#form').onsubmit = async e => {
+    e.preventDefault();
+    $('#err').style.display = 'none';
+    $('#btn').disabled = true;
+    try {
+      const body = { email: $('#email').value, password: $('#password').value };
+      if (mode === 'register') body.name = $('#name').value;
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      localStorage.setItem('trackfleet_token', data.token);
+      localStorage.setItem('trackfleet_user', JSON.stringify(data.user));
+      window.location.href = '/';
+    } catch (err) {
+      $('#err').textContent = err.message;
+      $('#err').style.display = 'block';
+    } finally {
+      $('#btn').disabled = false;
+    }
+  };
+}
+</script>
+</body>
+</html>
