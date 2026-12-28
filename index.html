@@ -179,6 +179,32 @@ const fleet=[
   {id:9,plate:'GO2K94',model:'VW Gol 2022',driver:'Thiago Pereira',status:'moving',speed:41,km:56.3,ri:4,wi:0,p:.3,dir:1,lat:-23.6169,lng:-45.4166},
   {id:10,plate:'SC6L28',model:'Mercedes Sprinter 2024',driver:'Ricardo Dias',status:'stopped',speed:0,km:312.5,ri:0,wi:2,p:0,dir:1,lat:-23.6170,lng:-45.4220}
 ];
+const RE=[
+  [[-45.4125,-23.6215],[-45.4280,-23.6120],[-45.4500,-23.6010]],
+  [[-45.4150,-23.6230],[-45.4115,-23.6205],[-45.4130,-23.6185],[-45.4165,-23.6215]],
+  [[-45.4140,-23.6240],[-45.4185,-23.6295],[-45.4255,-23.6375]],
+  [[-45.4200,-23.6160],[-45.4340,-23.6085],[-45.4420,-23.6040]],
+  [[-45.4160,-23.6175],[-45.4215,-23.6140],[-45.4240,-23.6175]],
+  [[-45.4140,-23.6230],[-45.4175,-23.6315],[-45.4250,-23.6450]]
+];
+async function loadRoutes(){
+  const ok=[];
+  for(let i=0;i<RE.length;i++){try{
+    const c=RE[i].map(p=>p[0]+','+p[1]).join(';');
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
+    const d=await r.json();
+    if(d.routes&&d.routes[0]){routes[i]=d.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);ok.push(i)}
+  }catch(e){}}
+  if(!ok.length)return;
+  fleet.forEach(v=>{
+    const rLen=routes[v.ri].length;
+    if(v.status==='moving'){v.wi=Math.floor(Math.random()*(rLen-1));v.p=Math.random()}
+    else{v.wi=Math.min(Math.floor(rLen/2),rLen-2);v.p=0}
+    v.dir=1;const pos=rPos(v.ri,v.wi,v.p);v.lat=pos[0];v.lng=pos[1];
+    markers[v.id].setLatLng([v.lat,v.lng]);
+    if(trails[v.id])trails[v.id].setLatLngs([[v.lat,v.lng]]);
+  });
+}
 const alerts=[
   {t:'sp',text:'BRA2E19 acima de 80 km/h na Rod. dos Tamoios',w:'2 min'},
   {t:'ge',text:'CE5J67 saiu da area permitida - Massaguacu',w:'8 min'},
@@ -204,7 +230,9 @@ fleet.forEach(v=>{
 function updateMarkers(){
   fleet.forEach(v=>{
     if(v.status==='moving'){
-      const r=routes[v.ri],step=v.speed*0.0004;
+      const r=routes[v.ri],a=r[v.wi],b=r[Math.min(v.wi+1,r.length-1)];
+      const seg=Math.sqrt(Math.pow((b[0]-a[0])*111000,2)+Math.pow((b[1]-a[1])*102000,2));
+      const step=seg>1?(v.speed/3.6*1.5)/seg:0.5;
       v.p+=step;
       while(v.p>=1){v.p-=1;v.wi+=v.dir;if(v.wi>=r.length-1){v.wi=r.length-2;v.dir=-1;v.p=1-v.p}else if(v.wi<0){v.wi=0;v.dir=1;v.p=Math.abs(v.p)}}
       const pos=rPos(v.ri,v.wi,v.p);v.lat=pos[0];v.lng=pos[1];
@@ -265,6 +293,7 @@ $('#mobX').onclick=()=>$('#sidebar').classList.remove('open');
 renderStats();renderList();renderAlerts();
 setInterval(()=>{updateMarkers();renderStats();if(sel)updateDet()},1500);
 setInterval(renderList,5000);
+loadRoutes();
 }
 </script>
 </body>
