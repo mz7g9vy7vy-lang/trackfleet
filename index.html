@@ -158,17 +158,26 @@ const ADDRS=[
   'Praia de Martim de Sa, 50 - Martim de Sa','Rod. Rio-Santos, km 170 - Massaguacu','R. Luiz Zuiani, 220 - Sumare',
   'Av. Paulo Correa, 180 - Indaia','R. da Praia, 90 - Prainha','Av. Geraldo Nogueira Leite, 600 - Tabatinga'
 ];
+const routes=[
+  [[-23.6215,-45.4125],[-23.6195,-45.4160],[-23.6170,-45.4220],[-23.6130,-45.4300],[-23.6080,-45.4400],[-23.6000,-45.4520]],
+  [[-23.6235,-45.4145],[-23.6215,-45.4125],[-23.6200,-45.4115],[-23.6185,-45.4135],[-23.6195,-45.4160],[-23.6220,-45.4165]],
+  [[-23.6245,-45.4145],[-23.6275,-45.4165],[-23.6305,-45.4200],[-23.6345,-45.4235],[-23.6385,-45.4275]],
+  [[-23.6155,-45.4205],[-23.6115,-45.4285],[-23.6075,-45.4355],[-23.6035,-45.4425]],
+  [[-23.6175,-45.4155],[-23.6155,-45.4190],[-23.6135,-45.4225],[-23.6155,-45.4255],[-23.6175,-45.4235]],
+  [[-23.6225,-45.4140],[-23.6265,-45.4155],[-23.6320,-45.4180],[-23.6390,-45.4215],[-23.6460,-45.4260]]
+];
+function rPos(ri,wi,p){const r=routes[ri],a=r[wi],b=r[Math.min(wi+1,r.length-1)];return[a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p]}
 const fleet=[
-  {id:1,plate:'BRA2E19',model:'Fiat Fiorino 2023',driver:'Carlos Silva',status:'moving',speed:47,km:132.4,lat:-23.6205,lng:-45.4130,dlat:.00008,dlng:.00012},
-  {id:2,plate:'RIO4A56',model:'VW Saveiro 2024',driver:'Joao Santos',status:'moving',speed:62,km:89.7,lat:-23.6120,lng:-45.3950,dlat:-.00006,dlng:.00010},
-  {id:3,plate:'SP8C32',model:'Hyundai HB20 2023',driver:'Pedro Oliveira',status:'stopped',speed:0,km:45.2,lat:-23.6300,lng:-45.4200,dlat:0,dlng:0},
-  {id:4,plate:'MG7D88',model:'Fiat Strada 2024',driver:'Ana Costa',status:'moving',speed:38,km:201.3,lat:-23.6050,lng:-45.4350,dlat:.00005,dlng:-.00009},
-  {id:5,plate:'PR3F41',model:'Renault Kangoo 2022',driver:'Lucas Mendes',status:'moving',speed:55,km:167.8,lat:-23.6350,lng:-45.3850,dlat:-.00007,dlng:.00006},
-  {id:6,plate:'BA9G73',model:'Chevrolet Montana 2024',driver:'Marcos Souza',status:'stopped',speed:0,km:78.1,lat:-23.6150,lng:-45.4450,dlat:0,dlng:0},
-  {id:7,plate:'RS1H05',model:'Toyota Hilux 2023',driver:'Roberto Lima',status:'offline',speed:0,km:0,lat:-23.6400,lng:-45.4100,dlat:0,dlng:0},
-  {id:8,plate:'CE5J67',model:'Fiat Ducato 2023',driver:'Fernando Alves',status:'moving',speed:72,km:243.6,lat:-23.6180,lng:-45.4050,dlat:.00010,dlng:.00005},
-  {id:9,plate:'GO2K94',model:'VW Gol 2022',driver:'Thiago Pereira',status:'moving',speed:41,km:56.3,lat:-23.6280,lng:-45.4300,dlat:-.00004,dlng:-.00008},
-  {id:10,plate:'SC6L28',model:'Mercedes Sprinter 2024',driver:'Ricardo Dias',status:'stopped',speed:0,km:312.5,lat:-23.6080,lng:-45.4180,dlat:0,dlng:0}
+  {id:1,plate:'BRA2E19',model:'Fiat Fiorino 2023',driver:'Carlos Silva',status:'moving',speed:47,km:132.4,ri:0,wi:0,p:0,dir:1,lat:-23.6215,lng:-45.4125},
+  {id:2,plate:'RIO4A56',model:'VW Saveiro 2024',driver:'Joao Santos',status:'moving',speed:62,km:89.7,ri:1,wi:1,p:.3,dir:1,lat:-23.6211,lng:-45.4122},
+  {id:3,plate:'SP8C32',model:'Hyundai HB20 2023',driver:'Pedro Oliveira',status:'stopped',speed:0,km:45.2,ri:1,wi:3,p:0,dir:1,lat:-23.6185,lng:-45.4135},
+  {id:4,plate:'MG7D88',model:'Fiat Strada 2024',driver:'Ana Costa',status:'moving',speed:38,km:201.3,ri:3,wi:1,p:.5,dir:1,lat:-23.6095,lng:-45.4320},
+  {id:5,plate:'PR3F41',model:'Renault Kangoo 2022',driver:'Lucas Mendes',status:'moving',speed:55,km:167.8,ri:2,wi:1,p:.7,dir:1,lat:-23.6296,lng:-45.4190},
+  {id:6,plate:'BA9G73',model:'Chevrolet Montana 2024',driver:'Marcos Souza',status:'stopped',speed:0,km:78.1,ri:3,wi:2,p:0,dir:1,lat:-23.6075,lng:-45.4355},
+  {id:7,plate:'RS1H05',model:'Toyota Hilux 2023',driver:'Roberto Lima',status:'offline',speed:0,km:0,ri:4,wi:2,p:0,dir:1,lat:-23.6135,lng:-45.4225},
+  {id:8,plate:'CE5J67',model:'Fiat Ducato 2023',driver:'Fernando Alves',status:'moving',speed:72,km:243.6,ri:5,wi:0,p:.5,dir:1,lat:-23.6245,lng:-45.4148},
+  {id:9,plate:'GO2K94',model:'VW Gol 2022',driver:'Thiago Pereira',status:'moving',speed:41,km:56.3,ri:4,wi:0,p:.3,dir:1,lat:-23.6169,lng:-45.4166},
+  {id:10,plate:'SC6L28',model:'Mercedes Sprinter 2024',driver:'Ricardo Dias',status:'stopped',speed:0,km:312.5,ri:0,wi:2,p:0,dir:1,lat:-23.6170,lng:-45.4220}
 ];
 const alerts=[
   {t:'sp',text:'BRA2E19 acima de 80 km/h na Rod. dos Tamoios',w:'2 min'},
@@ -195,12 +204,12 @@ fleet.forEach(v=>{
 function updateMarkers(){
   fleet.forEach(v=>{
     if(v.status==='moving'){
-      v.lat+=v.dlat;v.lng+=v.dlng;
-      v.speed=Math.max(15,Math.min(90,v.speed+Math.round((Math.random()-.5)*6)));
+      const r=routes[v.ri],step=v.speed*0.0004;
+      v.p+=step;
+      while(v.p>=1){v.p-=1;v.wi+=v.dir;if(v.wi>=r.length-1){v.wi=r.length-2;v.dir=-1;v.p=1-v.p}else if(v.wi<0){v.wi=0;v.dir=1;v.p=Math.abs(v.p)}}
+      const pos=rPos(v.ri,v.wi,v.p);v.lat=pos[0];v.lng=pos[1];
+      v.speed=Math.max(15,Math.min(90,v.speed+Math.round((Math.random()-.5)*4)));
       v.km+=v.speed/36000;
-      const bounds={n:-23.600,s:-23.645,w:-45.450,e:-45.380};
-      if(v.lat<bounds.s||v.lat>bounds.n)v.dlat*=-1;
-      if(v.lng<bounds.w||v.lng>bounds.e)v.dlng*=-1;
       markers[v.id].setLatLng([v.lat,v.lng]);
       if(trails[v.id]){const ll=trails[v.id].getLatLngs();ll.push(L.latLng(v.lat,v.lng));if(ll.length>80)ll.shift();trails[v.id].setLatLngs(ll)}
     }
