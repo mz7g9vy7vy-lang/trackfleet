@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrackFleet - Rastreamento Veicular</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#070b14;--surface:#0d1424;--card:#111b2e;--card2:#162036;
+  --border:#1a2744;--ink:#e2e8f4;--muted:#7889a6;--dim:#4a5b78;
+  --blue:#338ced;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--cyan:#06b6d4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.5 Inter,system-ui,sans-serif;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit;border:none;background:none}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.top{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.logo svg{width:24px;height:24px;color:var(--blue)}
+.logo h1{font-size:17px;font-weight:700;white-space:nowrap}
+.logo b{color:var(--blue)}
+.stats{display:flex;gap:6px;margin-left:auto;flex-shrink:0}
+.st{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 14px;text-align:center}
+.st .n{font-size:20px;font-weight:800;line-height:1.2}
+.st .l{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.st.c-b .n{color:var(--blue)}.st.c-g .n{color:var(--green)}.st.c-a .n{color:var(--amber)}.st.c-r .n{color:var(--red)}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:280px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sb-top{padding:12px 14px 8px;border-bottom:1px solid var(--border)}
+.sb-top h2{font-size:13px;font-weight:600;margin-bottom:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.srch{position:relative}
+.srch input{width:100%;padding:7px 10px 7px 30px;background:var(--card);border:1px solid var(--border);border-radius:7px;font-size:13px;min-height:34px}
+.srch input:focus{outline:none;border-color:var(--blue)}
+.srch svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--dim);width:14px;height:14px}
+.ftrs{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.ft{padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--card);transition:.15s;text-transform:uppercase;letter-spacing:.3px}
+.ft.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.vl{flex:1;overflow-y:auto;padding:6px}
+.vc{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:.12s;margin-bottom:2px}
+.vc:hover{background:var(--card)}.vc.sel{background:var(--card2);border-left:3px solid var(--blue)}
+.vd{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.vd.moving{background:var(--green)}.vd.stopped{background:var(--amber)}.vd.offline{background:var(--dim)}
+.vi{flex:1;min-width:0}
+.vp{font-size:12px;font-weight:700;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.vn{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr{text-align:right;flex-shrink:0}
+.vs{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.vb{font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;display:inline-block;margin-top:1px;text-transform:uppercase}
+.vb.moving{background:#22c55e18;color:var(--green)}.vb.stopped{background:#f59e0b18;color:var(--amber)}.vb.offline{background:#4a5b7818;color:var(--dim)}
+.map-wrap{flex:1;position:relative}
+#map{width:100%;height:100%;background:#070b14;z-index:1}
+.leaflet-control-zoom a{background:var(--card)!important;color:var(--ink)!important;border-color:var(--border)!important}
+.leaflet-control-attribution a{color:var(--dim)!important}
+.leaflet-container{background:#070b14!important}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.75) saturate(.25)}
+.marker-dot{position:relative;display:flex;align-items:center;justify-content:center}
+.marker-dot .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--bg)}
+.marker-dot .dot.moving{background:var(--green)}.marker-dot .dot.stopped{background:var(--amber)}.marker-dot .dot.offline{background:var(--dim)}
+.marker-dot .pulse{position:absolute;width:28px;height:28px;border-radius:50%;animation:pulse 2s infinite}
+.marker-dot .lbl{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:rgba(13,20,36,.9);border:1px solid;padding:1px 6px;border-radius:4px;font:700 10px Inter;white-space:nowrap;letter-spacing:.5px;color:var(--ink)}
+@keyframes pulse{0%{transform:scale(.8);opacity:.6}70%{transform:scale(1.8);opacity:0}100%{transform:scale(.8);opacity:0}}
+.alerts-box{position:absolute;top:12px;left:12px;z-index:500;max-width:250px;pointer-events:none}
+.al{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 10px;margin-bottom:4px;display:flex;align-items:center;gap:6px;font-size:11px;animation:aIn .3s ease;pointer-events:auto}
+.al .ai{flex-shrink:0;font-size:14px}.al .at{flex:1;line-height:1.3}.al .aw{color:var(--dim);font-size:9px;flex-shrink:0}
+.al.sp{border-left:3px solid var(--red)}.al.sp .ai{color:var(--red)}
+.al.ge{border-left:3px solid var(--amber)}.al.ge .ai{color:var(--amber)}
+.al.st{border-left:3px solid var(--cyan)}.al.st .ai{color:var(--cyan)}
+@keyframes aIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.det{position:absolute;bottom:12px;right:12px;width:300px;z-index:500;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none}
+.det.open{display:block}
+.dh{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.dh-ic{width:36px;height:36px;border-radius:8px;background:var(--blue);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.dh-i{flex:1}.dh-p{font-size:15px;font-weight:700;letter-spacing:.5px}.dh-m{font-size:11px;color:var(--muted)}
+.dh-x{cursor:pointer;color:var(--dim);font-size:20px;padding:4px}
+.db{padding:12px 14px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.di{background:var(--bg);border-radius:7px;padding:8px 10px}
+.di .dl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+.di .dv{font-size:16px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
+.di .du{font-size:10px;color:var(--muted);font-weight:400}
+.di.spd .dv{color:var(--green)}.di.warn .dv{color:var(--red)}
+.da{margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:7px;font-size:11px;color:var(--muted)}
+.da strong{color:var(--ink);font-weight:600;display:block;margin-bottom:1px;font-size:9px;text-transform:uppercase;letter-spacing:.3px}
+.mob-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;cursor:pointer;flex-shrink:0}
+.mob-btn svg{width:20px;height:20px;color:var(--muted)}
+.mob-x{display:none;position:absolute;top:10px;right:10px;width:34px;height:34px;cursor:pointer;border-radius:8px;background:var(--card);align-items:center;justify-content:center;color:var(--muted);font-size:20px;z-index:31}
+@media(max-width:768px){
+  .sidebar{display:none}.mob-btn{display:flex!important}.mob-x{display:flex}
+  .sidebar.open{display:flex;position:fixed;inset:0;width:100%;z-index:30}
+  .stats{display:none}.det{left:12px;right:12px;width:auto}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mob-btn" id="mobBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></div>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <h1>Track<b>Fleet</b></h1>
+  </div>
+  <div class="stats">
+    <div class="st c-b"><div class="n" id="sT">0</div><div class="l">Veiculos</div></div>
+    <div class="st c-g"><div class="n" id="sO">0</div><div class="l">Online</div></div>
+    <div class="st c-a"><div class="n" id="sM">0</div><div class="l">Movendo</div></div>
+    <div class="st c-r"><div class="n" id="sA">0</div><div class="l">Alertas</div></div>
+  </div>
+</div>
+<div class="main">
+  <div class="sidebar" id="sidebar">
+    <div class="mob-x" id="mobX">&times;</div>
+    <div class="sb-top">
+      <h2>Frota</h2>
+      <div class="srch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="inp" placeholder="Buscar placa ou motorista...">
+      </div>
+      <div class="ftrs" id="ftrs"></div>
+    </div>
+    <div class="vl" id="vl"></div>
+  </div>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="alerts-box" id="alBox"></div>
+    <div class="det" id="det">
+      <div class="dh">
+        <div class="dh-ic">&#128666;</div>
+        <div class="dh-i"><div class="dh-p" id="dp"></div><div class="dh-m" id="dm"></div></div>
+        <div class="dh-x" id="dx">&times;</div>
+      </div>
+      <div class="db">
+        <div class="dg">
+          <div class="di spd"><div class="dl">Velocidade</div><div class="dv"><span id="dSpd">0</span> <span class="du">km/h</span></div></div>
+          <div class="di"><div class="dl">Hoje</div><div class="dv"><span id="dKm">0</span> <span class="du">km</span></div></div>
+          <div class="di"><div class="dl">Motorista</div><div class="dv" style="font-size:13px" id="dDrv"></div></div>
+          <div class="di"><div class="dl">Atualizado</div><div class="dv" style="font-size:13px" id="dUpd"></div></div>
+        </div>
+        <div class="da"><strong>Localizacao</strong><span id="dAdr"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const TOKEN=localStorage.getItem('trackfleet_token');
+if(!TOKEN&&location.port)location.href='/login.html';
+const API=location.port?{headers:{'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'}}:null;
+
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+const map=L.map('map',{zoomControl:false,attributionControl:false}).setView([-23.620,-45.410],13);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'}).addTo(map);
+
+const ADDRS=[
+  'Av. Dr. Arthur Costa Filho, 200 - Centro','R. Sao Sebastiao, 150 - Indaia','Rod. dos Tamoios, km 95 - Perequetinga',
+  'Av. Jose Herculano, 400 - Martim de Sa','R. do Comercio, 85 - Centro','Av. Frei Pacifico Wagner, 300 - Porto Novo',
+  'Praia de Martim de Sa, 50 - Martim de Sa','Rod. Rio-Santos, km 170 - Massaguacu','R. Luiz Zuiani, 220 - Sumare',
+  'Av. Paulo Correa, 180 - Indaia','R. da Praia, 90 - Prainha','Av. Geraldo Nogueira Leite, 600 - Tabatinga'
+];
+const routes=[
+  [[-23.6220,-45.4135],[-23.6215,-45.4148],[-23.6210,-45.4160],[-23.6205,-45.4172],[-23.6198,-45.4185],[-23.6190,-45.4200],[-23.6182,-45.4215],[-23.6172,-45.4232],[-23.6160,-45.4250],[-23.6148,-45.4270],[-23.6135,-45.4292],[-23.6120,-45.4315],[-23.6105,-45.4340],[-23.6088,-45.4368],[-23.6070,-45.4398],[-23.6050,-45.4430],[-23.6028,-45.4462]],
+  [[-23.6228,-45.4142],[-23.6222,-45.4135],[-23.6218,-45.4128],[-23.6212,-45.4122],[-23.6208,-45.4128],[-23.6204,-45.4135],[-23.6200,-45.4142],[-23.6204,-45.4150],[-23.6210,-45.4156],[-23.6216,-45.4162],[-23.6222,-45.4156],[-23.6226,-45.4150],[-23.6228,-45.4142]],
+  [[-23.6232,-45.4148],[-23.6238,-45.4155],[-23.6245,-45.4162],[-23.6252,-45.4170],[-23.6260,-45.4178],[-23.6268,-45.4188],[-23.6276,-45.4198],[-23.6285,-45.4210],[-23.6294,-45.4222],[-23.6303,-45.4235],[-23.6312,-45.4248],[-23.6322,-45.4262],[-23.6332,-45.4278]],
+  [[-23.6195,-45.4168],[-23.6190,-45.4182],[-23.6184,-45.4198],[-23.6176,-45.4215],[-23.6168,-45.4235],[-23.6158,-45.4255],[-23.6148,-45.4278],[-23.6136,-45.4300],[-23.6124,-45.4325],[-23.6110,-45.4348],[-23.6096,-45.4372],[-23.6080,-45.4398]],
+  [[-23.6200,-45.4172],[-23.6195,-45.4185],[-23.6190,-45.4198],[-23.6186,-45.4212],[-23.6184,-45.4226],[-23.6186,-45.4240],[-23.6190,-45.4252],[-23.6196,-45.4242],[-23.6200,-45.4228],[-23.6202,-45.4214],[-23.6200,-45.4198],[-23.6200,-45.4172]],
+  [[-23.6218,-45.4142],[-23.6224,-45.4150],[-23.6230,-45.4160],[-23.6236,-45.4170],[-23.6243,-45.4180],[-23.6250,-45.4192],[-23.6258,-45.4204],[-23.6266,-45.4218],[-23.6274,-45.4232],[-23.6282,-45.4246],[-23.6290,-45.4262],[-23.6300,-45.4278]]
+];
+function rPos(ri,wi,p){const r=routes[ri],a=r[wi],b=r[Math.min(wi+1,r.length-1)];return[a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p]}
+const fleet=[
+  {id:1,plate:'BRA2E19',model:'Fiat Fiorino 2023',driver:'Carlos Silva',status:'moving',speed:47,km:132.4,ri:0,wi:2,p:0,dir:1,lat:-23.6210,lng:-45.4160},
+  {id:2,plate:'RIO4A56',model:'VW Saveiro 2024',driver:'Joao Santos',status:'moving',speed:62,km:89.7,ri:1,wi:4,p:.5,dir:1,lat:-23.6206,lng:-45.4132},
+  {id:3,plate:'SP8C32',model:'Hyundai HB20 2023',driver:'Pedro Oliveira',status:'stopped',speed:0,km:45.2,ri:1,wi:6,p:0,dir:1,lat:-23.6200,lng:-45.4142},
+  {id:4,plate:'MG7D88',model:'Fiat Strada 2024',driver:'Ana Costa',status:'moving',speed:38,km:201.3,ri:3,wi:5,p:.5,dir:1,lat:-23.6153,lng:-45.4267},
+  {id:5,plate:'PR3F41',model:'Renault Kangoo 2022',driver:'Lucas Mendes',status:'moving',speed:55,km:167.8,ri:2,wi:4,p:.5,dir:1,lat:-23.6264,lng:-45.4183},
+  {id:6,plate:'BA9G73',model:'Chevrolet Montana 2024',driver:'Marcos Souza',status:'stopped',speed:0,km:78.1,ri:3,wi:8,p:0,dir:1,lat:-23.6124,lng:-45.4325},
+  {id:7,plate:'RS1H05',model:'Toyota Hilux 2023',driver:'Roberto Lima',status:'offline',speed:0,km:0,ri:4,wi:4,p:0,dir:1,lat:-23.6184,lng:-45.4226},
+  {id:8,plate:'CE5J67',model:'Fiat Ducato 2023',driver:'Fernando Alves',status:'moving',speed:72,km:243.6,ri:5,wi:3,p:.5,dir:1,lat:-23.6240,lng:-45.4175},
+  {id:9,plate:'GO2K94',model:'VW Gol 2022',driver:'Thiago Pereira',status:'moving',speed:41,km:56.3,ri:4,wi:2,p:.5,dir:1,lat:-23.6188,lng:-45.4205},
+  {id:10,plate:'SC6L28',model:'Mercedes Sprinter 2024',driver:'Ricardo Dias',status:'stopped',speed:0,km:312.5,ri:0,wi:8,p:0,dir:1,lat:-23.6160,lng:-45.4250}
+];
+const RE=[
+  [[-45.4135,-23.6220],[-45.4292,-23.6135],[-45.4462,-23.6028]],
+  [[-45.4142,-23.6228],[-45.4122,-23.6212],[-45.4156,-23.6216],[-45.4142,-23.6228]],
+  [[-45.4148,-23.6232],[-45.4210,-23.6285],[-45.4278,-23.6332]],
+  [[-45.4168,-23.6195],[-45.4300,-23.6136],[-45.4398,-23.6080]],
+  [[-45.4172,-23.6200],[-45.4240,-23.6186],[-45.4252,-23.6190],[-45.4172,-23.6200]],
+  [[-45.4142,-23.6218],[-45.4204,-23.6258],[-45.4278,-23.6300]]
+];
+async function loadRoutes(){
+  const ok=[];
+  for(let i=0;i<RE.length;i++){try{
+    const c=RE[i].map(p=>p[0]+','+p[1]).join(';');
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
+    const d=await r.json();
+    if(d.routes&&d.routes[0]){routes[i]=d.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);ok.push(i)}
+  }catch(e){}}
+  if(!ok.length)return;
+  fleet.forEach(v=>{
+    const rLen=routes[v.ri].length;
+    if(v.status==='moving'){v.wi=Math.floor(Math.random()*(rLen-1));v.p=Math.random()}
+    else{v.wi=Math.min(Math.floor(rLen/2),rLen-2);v.p=0}
+    v.dir=1;const pos=rPos(v.ri,v.wi,v.p);v.lat=pos[0];v.lng=pos[1];
+    markers[v.id].setLatLng([v.lat,v.lng]);
+    if(trails[v.id])trails[v.id].setLatLngs([[v.lat,v.lng]]);
+  });
+}
+const alerts=[
+  {t:'sp',text:'BRA2E19 acima de 80 km/h na Rod. dos Tamoios',w:'2 min'},
+  {t:'ge',text:'CE5J67 saiu da area permitida - Massaguacu',w:'8 min'},
+  {t:'st',text:'SP8C32 parado ha 30+ min - Centro de Caraguatatuba',w:'15 min'},
+  {t:'sp',text:'GO2K94 acima de 60 km/h na Av. Jose Herculano',w:'22 min'}
+];
+let sel=null,fil='all',srch='';
+const markers={},trails={};
+
+function mkIcon(v){
+  const c=v.status==='moving'?'var(--green)':v.status==='stopped'?'var(--amber)':'var(--dim)';
+  const bc=v.status==='moving'?'rgba(34,197,94,.3)':v.status==='stopped'?'rgba(245,158,11,.2)':'transparent';
+  const pulseHtml=v.status==='moving'?'<div class="pulse" style="background:'+bc+'"></div>':'';
+  const selRing=sel===v.id?'box-shadow:0 0 0 3px rgba(51,140,237,.5);':'';
+  return L.divIcon({className:'marker-dot',iconSize:[28,28],iconAnchor:[14,14],
+    html:pulseHtml+'<div class="dot '+v.status+'" style="'+selRing+'"></div><div class="lbl" style="border-color:'+c+'">'+esc(v.plate)+'</div>'});
+}
+fleet.forEach(v=>{
+  const m=L.marker([v.lat,v.lng],{icon:mkIcon(v)}).addTo(map);
+  m.on('click',()=>selectV(v.id));markers[v.id]=m;
+  if(v.status==='moving')trails[v.id]=L.polyline([[v.lat,v.lng]],{color:'#22c55e',weight:2,opacity:.35,dashArray:'4 4'}).addTo(map);
+});
+function updateMarkers(){
+  fleet.forEach(v=>{
+    if(v.status==='moving'){
+      const r=routes[v.ri],a=r[v.wi],b=r[Math.min(v.wi+1,r.length-1)];
+      const seg=Math.sqrt(Math.pow((b[0]-a[0])*111000,2)+Math.pow((b[1]-a[1])*102000,2));
+      const step=seg>1?(v.speed/3.6*1.5)/seg:0.5;
+      v.p+=step;
+      while(v.p>=1){v.p-=1;v.wi+=v.dir;if(v.wi>=r.length-1){v.wi=r.length-2;v.dir=-1;v.p=1-v.p}else if(v.wi<0){v.wi=0;v.dir=1;v.p=Math.abs(v.p)}}
+      const pos=rPos(v.ri,v.wi,v.p);v.lat=pos[0];v.lng=pos[1];
+      v.speed=Math.max(15,Math.min(90,v.speed+Math.round((Math.random()-.5)*4)));
+      v.km+=v.speed/36000;
+      markers[v.id].setLatLng([v.lat,v.lng]);
+      if(trails[v.id]){const ll=trails[v.id].getLatLngs();ll.push(L.latLng(v.lat,v.lng));if(ll.length>80)ll.shift();trails[v.id].setLatLngs(ll)}
+    }
+    markers[v.id].setIcon(mkIcon(v));
+  });
+}
+function renderStats(){
+  const on=fleet.filter(v=>v.status!=='offline').length;
+  const mv=fleet.filter(v=>v.status==='moving').length;
+  $('#sT').textContent=fleet.length;$('#sO').textContent=on;$('#sM').textContent=mv;$('#sA').textContent=alerts.length;
+}
+function renderFilters(){
+  const c={all:fleet.length,moving:0,stopped:0,offline:0};fleet.forEach(v=>c[v.status]++);
+  const lb={all:'Todos',moving:'Movendo',stopped:'Parados',offline:'Offline'};
+  $('#ftrs').innerHTML=Object.entries(lb).map(([k,l])=>'<div class="ft'+(fil===k?' on':'')+'" data-f="'+k+'">'+esc(l)+' '+c[k]+'</div>').join('');
+  $$('.ft').forEach(el=>el.onclick=()=>{fil=el.dataset.f;renderList()});
+}
+function renderList(){
+  renderFilters();
+  let list=fleet.filter(v=>{
+    if(fil!=='all'&&v.status!==fil)return false;
+    if(srch){const q=srch.toLowerCase();return v.plate.toLowerCase().includes(q)||v.driver.toLowerCase().includes(q)}
+    return true;
+  }).sort((a,b)=>{const o={moving:0,stopped:1,offline:2};return(o[a.status]||0)-(o[b.status]||0)});
+  const sl={moving:'Movendo',stopped:'Parado',offline:'Offline'};
+  $('#vl').innerHTML=list.map(v=>
+    '<div class="vc'+(sel===v.id?' sel':'')+'" data-id="'+v.id+'"><div class="vd '+v.status+'"></div><div class="vi"><div class="vp">'+esc(v.plate)+'</div><div class="vn">'+esc(v.driver)+' · '+esc(v.model.split(' ').slice(0,2).join(' '))+'</div></div><div class="vr"><div class="vs">'+v.speed+' km/h</div><div class="vb '+v.status+'">'+sl[v.status]+'</div></div></div>'
+  ).join('')||'<div style="text-align:center;padding:30px;color:var(--dim);font-size:13px">Nenhum veiculo</div>';
+  $$('.vc').forEach(el=>el.onclick=()=>selectV(+el.dataset.id));
+}
+function selectV(id){
+  sel=id;const v=fleet.find(x=>x.id===id);if(!v)return;
+  $('#det').classList.add('open');$('#dp').textContent=v.plate;$('#dm').textContent=v.model;
+  updateDet();renderList();map.flyTo([v.lat,v.lng],16,{duration:.6});
+  fleet.forEach(x=>markers[x.id].setIcon(mkIcon(x)));$('#sidebar').classList.remove('open');
+}
+function updateDet(){
+  if(!sel)return;const v=fleet.find(x=>x.id===sel);if(!v)return;
+  const di=$('.di.spd');if(di)di.className='di '+(v.speed>60?'warn':'spd');
+  $('#dSpd').textContent=v.speed;$('#dKm').textContent=v.km.toFixed(1);$('#dDrv').textContent=v.driver;
+  const now=new Date();
+  $('#dUpd').textContent=v.status==='offline'?'2h atras':now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  $('#dAdr').textContent=ADDRS[v.id%ADDRS.length]+', Caraguatatuba - SP';
+}
+function renderAlerts(){
+  const ic={sp:'\u26A0',ge:'\u26F3',st:'\u23F1'};
+  $('#alBox').innerHTML=alerts.slice(0,3).map(a=>'<div class="al '+a.t+'"><div class="ai">'+ic[a.t]+'</div><div class="at">'+esc(a.text)+'</div><div class="aw">'+esc(a.w)+'</div></div>').join('');
+}
+$('#inp').addEventListener('input',e=>{srch=e.target.value.trim();renderList()});
+$('#dx').onclick=()=>{$('#det').classList.remove('open');sel=null;renderList();fleet.forEach(x=>markers[x.id].setIcon(mkIcon(x)))};
+$('#mobBtn').onclick=()=>$('#sidebar').classList.add('open');
+$('#mobX').onclick=()=>$('#sidebar').classList.remove('open');
+async function fetchPositions(){
+  if(!API)return;
+  try{
+    const res=await fetch('/api/tracking/positions',API);
+    if(res.status===401){localStorage.removeItem('trackfleet_token');location.href='/login.html';return}
+    if(!res.ok)return;
+    const data=await res.json();
+    data.forEach(v=>{
+      const idx=fleet.findIndex(f=>f.plate===v.plate);
+      if(idx>=0){
+        fleet[idx].lat=v.lat;fleet[idx].lng=v.lng;fleet[idx].speed=v.speed;fleet[idx].status=v.status;
+        fleet[idx].driver=v.driver||fleet[idx].driver;fleet[idx].model=v.model||fleet[idx].model;
+        if(markers[fleet[idx].id]){markers[fleet[idx].id].setLatLng([v.lat,v.lng]);markers[fleet[idx].id].setIcon(mkIcon(fleet[idx]))}
+      }
+    });
+    renderStats();renderList();if(sel)updateDet();
+  }catch(e){}
+}
+renderStats();renderList();renderAlerts();
+setInterval(()=>{updateMarkers();renderStats();if(sel)updateDet()},1500);
+setInterval(renderList,5000);
+if(API)setInterval(fetchPositions,5000);
+loadRoutes();
+}
+</script>
+</body>
+</html>
